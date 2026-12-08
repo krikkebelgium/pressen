@@ -794,6 +794,12 @@
       .south-controls { gap: 5px; margin-bottom: 0; }
       .btn-sort { padding: 2px 8px; font-size: 0.66rem; }
     }
+
+    /* Opgekuiste bovenbalk: verberg setup-knoppen voor strakke UX */
+    #btn-load-deck-header,
+    #btn-export-deck-header {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1019,10 +1025,10 @@
     </div>
   </div>
 
-  <div id="toast" class="toast show">Alle 52 kaarten succesvol geladen!</div>
+  <div id="toast" class="toast"></div>
 
   <script>
-    (function () {.
+    (function () {
       'use strict';
 
       /* =====================================================================
@@ -1336,7 +1342,7 @@
               }
               updateExportButtons();
               renderAll();
-              if (!silent) // showToast('Alle 52 kaarten succesvol geladen!');
+              // Melding onderaan uitgeschakeld voor een strakke UX
               resolve(true);
             } else {
               resolve(false);
