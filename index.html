@@ -147,6 +147,7 @@
 
     .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
     .icon-btn:active { transform: scale(0.95); }
+    .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .icon-btn.fs-active {
       background: rgba(22, 163, 74, 0.35);
       border-color: rgba(74, 222, 128, 0.65);
@@ -554,7 +555,7 @@
       min-height: 16px;
     }
 
-    /* Ploegtrekking kaarten */
+    /* Ploegtrekking & Vorige slag kaarten */
     .draw-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -570,7 +571,42 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+    }
+
+    .draw-player-box.winner-box {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.14);
+    }
+
+    .draw-player-box.redraw-box {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .draw-status-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+
+    .draw-status-pill.dealer {
+      background: var(--gold);
+      color: #111827;
+    }
+
+    .draw-status-pill.redraw {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .draw-status-pill.locked {
+      background: rgba(34, 197, 94, 0.25);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
     }
 
     /* Logboek lijst */
@@ -685,8 +721,9 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="icon-btn" id="btnPrevTrick" title="Vorige slag bekijken" disabled="">⏮ Vorige</button>
         <button class="icon-btn" id="btnOpenLog" title="Spelverloop">📜 Log</button>
-        <button class="icon-btn" id="btnOpenRules" title="Spelregels">❓ Regels</button>
+        <button class="icon-btn" id="btnOpenRules" title="Spelregels">❓</button>
         <button class="icon-btn" id="btnTopFullscreen" title="Volledig scherm">⛶</button>
         <button class="icon-btn" id="btnOpenMenu" title="Menu">☰</button>
       </div>
@@ -779,7 +816,7 @@
 
       <!-- Solo -->
       <div class="lobby-section">
-        <span class="section-label">Solo tegen 3 slimme computers (AI 2.0)</span>
+        <span class="section-label">Solo tegen 3 slimme computers (AI 2.5)</span>
         <button class="btn btn-gold" id="btnStartSolo" style="width: 100%;">▶ Start Solo Potje</button>
       </div>
 
@@ -812,14 +849,26 @@
   <!-- Ploegtrekking Overlay -->
   <div class="overlay" id="drawOverlay" style="display: none;">
     <div class="modal-card" style="text-align: center;">
-      <h2 style="margin: 0 0 6px; color: var(--gold);">Ploegtrekking</h2>
+      <h2 style="margin: 0 0 6px; color: var(--gold);">Ploegtrekking &amp; Gever</h2>
       <p id="drawDesc" style="margin: 0 0 10px; font-size: 13px; color: var(--text-muted);">
-        Iedereen trekt blind een kaart. De 2 hoogsten spelen samen (Welle), de 2 laagsten spelen samen (Zelle).
+        Iedereen trekt blind een kaart. De hoogste kaart wordt de eerste Gever en speelt samen met de 2e hoogste.
       </p>
       <div class="draw-grid" id="drawGrid"></div>
       <div class="btn-grid">
         <button class="btn btn-gold" id="btnDrawAction">Kaarten trekken</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Vorige Slag Overlay -->
+  <div class="overlay" id="prevTrickOverlay" style="display: none;">
+    <div class="modal-card" style="text-align: center;">
+      <div class="modal-header">
+        <h2>⏮ Vorige slag</h2>
+        <button class="icon-btn" id="btnClosePrevTrick">✕</button>
+      </div>
+      <p id="prevTrickDesc" style="margin: 0 0 10px; font-size: 13px; color: var(--text-muted);"></p>
+      <div class="draw-grid" id="prevTrickGrid"></div>
     </div>
   </div>
 
@@ -855,7 +904,7 @@
         <button class="icon-btn" id="btnCloseRules">✕</button>
       </div>
       <div style="font-size: 13px; line-height: 1.5; color: #e2e8f0;">
-        <p><b>1. Ploegen &amp; Ploegtrekking:</b> Alle 4 spelers trekken blind 1 kaart (<b>1</b> = Aas = hoogste, daarna <b>R, D, V, 10..2</b>). De 2 hoogsten spelen samen en de 2 laagsten spelen samen (<b>Welle</b> = host &amp; partner; <b>Zelle</b> = tegenstanders). Bij ex aequo trekken enkel de spelers met gelijke kaarten opnieuw als de scheiding onduidelijk is.</p>
+        <p><b>1. Ploegen, Ploegtrekking &amp; Gever:</b> Alle 4 spelers trekken blind 1 kaart (<b>1</b> = Aas = hoogste, daarna <b>R, D, V, 10..2</b>). De speler met de <b>allerhoogste kaart (rang #1) wordt altijd de eerste Gever</b> en speelt samen met rang #2 (<b>Welle</b> = host &amp; partner; <b>Zelle</b> = tegenstanders). Bij ex aequo blijven al bepaalde rangen definitief vergrendeld (bv. bij 8–6–6–4 blijft 8 altijd de Gever en 4 altijd de laagste; enkel de twee 6'en trekken opnieuw voor rang #2 en #3).</p>
         <p><b>2. Afheffen &amp; 4-4-5 delen:</b> De speler vóór de gever heft het boek af. De gever deelt klokgewijs 4-4-5 (13 kaarten). Elke ronde schuift de gever klokgewijs door.</p>
         <p><b>3. Bieden, Verhogen &amp; Troef:</b> Startend bij de speler na de gever kiest iedereen: <i>Pas</i>, <i>7 t.e.m. 12 zetten</i> of <i>Boom (13)</i>. Wie past ligt uit de biedronde. Wie gezet heeft en afgezet wordt, krijgt opnieuw het woord om te verhogen of te passen. De hoogste bieder komt uit en <b>de soort van zijn eerste kaart wordt automatisch troef</b>.</p>
         <p><b>Rondgepast:</b> Als alle 4 passen, kiest de gever de troefsoort en komt de eerste speler na de gever vrij uit.</p>
@@ -959,6 +1008,7 @@
           trump: null,
           leadSuit: null,
           trick: [],
+          lastTrick: null, // { trickNumber, cards: [{seat, card}], winnerSeat }
           tricksWon: { welle: 0, zelle: 0 },
           trickNumber: 0,
           playedCards: [],
@@ -1139,8 +1189,7 @@
           hyStart[3] - hyEnd[2]
         ];
         const avgRowH = Math.round((rowHeights[0] + rowHeights[1] + rowHeights[2]) / 3);
-        const cappedRow4Bottom = Math.min(hyStart[4], hyEnd[3] + avgRowH);
-        hyStart[4] = cappedRow4Bottom;
+        hyStart[4] = Math.min(hyStart[4], hyEnd[3] + avgRowH);
 
         // Uniforme 200x290 px kaart met 6px witte marge
         const outW = 200, outH = 290, pad = 6;
@@ -1158,7 +1207,6 @@
           const suit = SUITS[r];
           for (let c = 0; c < 13; c++) {
             const rankCode = colRankCodes[c];
-            // Snijd 2px ruim binnen de gedetecteerde scheidingsbanden
             let x1 = vxEnd[c] + 2;
             let x2 = vxStart[c + 1] - 2;
             let y1 = hyEnd[r] + 2;
@@ -1324,6 +1372,8 @@
         if (roomBox) roomBox.style.display = 'none';
         const drawOv = clone.querySelector('#drawOverlay');
         if (drawOv) drawOv.style.display = 'none';
+        const prevOv = clone.querySelector('#prevTrickOverlay');
+        if (prevOv) prevOv.style.display = 'none';
         const roOv = clone.querySelector('#roundOverOverlay');
         if (roOv) roOv.style.display = 'none';
         const hand = clone.querySelector('#handContainer');
@@ -1485,6 +1535,28 @@
         return playedHigher >= totalHigher;
       }
 
+      // Check of de kaart van partner veilig is t.o.v. de tegenstanders (gespeelde kaarten + eigen hand meegeteld)
+      function isCardSafeAgainstOpponents(card, myHand) {
+        for (let v = card.val + 1; v <= 14; v++) {
+          const alreadyPlayed = state.playedCards.some(c => c.suit === card.suit && c.val === v);
+          const inMyHand = myHand.some(c => c.suit === card.suit && c.val === v);
+          if (!alreadyPlayed && !inMyHand) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      // Check of er GEEN onbekende kaarten tussen lowVal en highVal zitten in die soort
+      function isContiguousWithNoUnknownGap(suit, lowVal, highVal, myHand) {
+        for (let v = lowVal + 1; v < highVal; v++) {
+          const played = state.playedCards.some(c => c.suit === suit && c.val === v);
+          const inMyHand = myHand.some(c => c.suit === suit && c.val === v);
+          if (!played && !inMyHand) return false;
+        }
+        return true;
+      }
+
       function getHighestRemainingVal(suit) {
         for (let v = 14; v >= 2; v--) {
           if (!state.playedCards.some(c => c.suit === suit && c.val === v)) {
@@ -1495,7 +1567,7 @@
       }
 
       // ============================================================
-      // 7. AI 2.0: REALISTISCH BIEDEN, TROEF JAGEN, SEINEN & DECEPTIE
+      // 7. AI 2.5 ("ECHT LASTIG OM TEGEN TE SPELEN")
       // ============================================================
       function evaluateHandForBid(hand) {
         let bestSuit = 'S';
@@ -1509,7 +1581,6 @@
           const hasQ = sc.some(c => c.val === 12);
           const hasJ = sc.some(c => c.val === 11);
 
-          // Realistische eigen slagen in troef
           let trumpTricks = 0;
           if (hasA) trumpTricks += 1.0;
           if (hasK && sc.length >= 2) trumpTricks += 0.85;
@@ -1518,10 +1589,9 @@
           if (sc.length >= 5) trumpTricks += (sc.length - 4) * 0.9;
           else if (sc.length === 4) trumpTricks += 0.4;
 
-          let topHonors = (hasA ? 1 : 0) + (hasK ? 1 : 0) + (hasQ ? 1 : 0);
-          let hasStrongTop = (hasA && hasK) || (hasA && hasQ && hasJ);
+          const topHonors = (hasA ? 1 : 0) + (hasK ? 1 : 0) + (hasQ ? 1 : 0);
+          const hasStrongTop = (hasA && hasK) || (hasA && hasQ && hasJ);
 
-          // Nevenkleuren: directe slagen (vrije 1'en, gedekte R'en, korte kleuren om te kopen)
           let sideTricks = 0;
           let sideAces = 0;
           for (const os of SUITS) {
@@ -1547,15 +1617,11 @@
           }
         }
 
-        // Schat basiscapaciteit (eigen slagen + conservatieve partnersteun ~2.3)
         let rawMax = Math.floor(bestMetrics.ownTricks + 2.3);
         let baseMaxBid = 0;
 
         if (bestMetrics.longTrumpCount >= 4 && rawMax >= 7) {
           baseMaxBid = Math.min(11, rawMax);
-
-          // Strengere schaal voor 8 en 9:
-          // Zonder echte toptroeven (1-R of 1-D-V) en vrije Azen in nevenkleuren aftoppen op 7 of 8
           if (baseMaxBid >= 9 && (!bestMetrics.hasStrongTop || bestMetrics.sideAces < 1)) {
             baseMaxBid = 8;
           }
@@ -1583,7 +1649,7 @@
 
         if (minNeeded > 12) return 0;
 
-        // Overbied je eigen partner niet onnodig
+        // Overbied eigen partner niet onnodig
         if (state.highestBidder !== -1 && partnerOf(seat) === state.highestBidder) {
           if (plan.ownTricks >= 7.5 && minNeeded <= 9) return minNeeded;
           return 0;
@@ -1591,38 +1657,32 @@
 
         let effectiveMax = plan.baseMaxBid;
 
-        // TEGENSTANDERS-REM: als een tegenstander al geboden heeft (zeker 8+),
-        // zit de kaartsterkte bij die tegenstander en niet bij onze partner -> rem erop!
+        // Tegenstanders-rem bij overbieden
         const opponentHasBid = state.highestBidder !== -1 && teamOf(state.highestBidder) !== teamOf(seat);
         if (opponentHasBid) {
           const brake = state.highestBid >= 8 ? 1.4 : 0.8;
           effectiveMax = Math.floor(plan.ownTricks + 2.3 - brake);
 
-          // Voor 9 tegen een tegenstander die 8 biedt, moet de AI het grotendeels zelf kunnen dragen
           if (minNeeded >= 9 && plan.ownTricks < 7.2 && plan.longTrumpCount < 6) {
             effectiveMax = Math.min(effectiveMax, 8);
           }
 
-          // UITZONDERING LANGE TROEF ("alles of niets"): 6+ sterke troeven -> 1 stapje hoger durven
+          // "Alles of niets"-uitzondering bij 6+ sterke troeven
           if (plan.longTrumpCount >= 6 && (plan.topTrumpHonors >= 2 || plan.ownTricks >= 6.0)) {
             effectiveMax = Math.max(effectiveMax, Math.min(9, plan.baseMaxBid + 1));
           }
         }
 
-        if (effectiveMax >= minNeeded) {
-          return minNeeded;
-        }
-        return 0;
+        return effectiveMax >= minNeeded ? minNeeded : 0;
       }
 
-      function chooseAiDiscard(seat, legal, trump, partnerWinning) {
+      function chooseAiDiscard(seat, legal, trump) {
         const nonTrumps = legal.filter(c => c.suit !== trump);
         const pool = nonTrumps.length > 0 ? nonTrumps : legal;
         const sortAsc = arr => arr.slice().sort((a, b) => a.val - b.val);
-
         const myTrumps = legal.filter(c => c.suit === trump);
 
-        // 1. KORT SPELEN: als AI nog troef heeft en een zwakke korte nevenkleur (1-2 kaarten zonder 1/R) -> leeggooien
+        // 1. Kort spelen: zwakke korte kleur (1-2 kaarten zonder 1/R) leeggooien als AI nog troef heeft
         if (myTrumps.length > 0 && nonTrumps.length > 0) {
           const shortWeak = [];
           for (const s of SUITS) {
@@ -1632,31 +1692,24 @@
               shortWeak.push(sortAsc(sc)[0]);
             }
           }
-          if (shortWeak.length > 0) {
-            return sortAsc(shortWeak)[0];
-          }
+          if (shortWeak.length > 0) return sortAsc(shortWeak)[0];
         }
 
-        // 2. SEINEN: gooi een kleintje weg uit een sterke kleur (met 1 of R erachter) zonder de hoge kaart op te offeren
+        // 2. Seinen: kleintje uit sterke kleur (met 1 of gedekte R) weggooien
         if (nonTrumps.length > 0) {
           const signalCandidates = [];
           for (const s of SUITS) {
             if (s === trump) continue;
             const sc = sortAsc(nonTrumps.filter(c => c.suit === s));
             if (sc.length >= 2 && sc.some(c => c.val >= 13) && sc[0].val <= 9) {
-              // Zorg dat een R nog minstens 1 extra dekking houdt als we er geen 1 bij hebben
               const hasAce = sc.some(c => c.val === 14);
-              if (hasAce || sc.length >= 3) {
-                signalCandidates.push(sc[0]);
-              }
+              if (hasAce || sc.length >= 3) signalCandidates.push(sc[0]);
             }
           }
-          if (signalCandidates.length > 0) {
-            return sortAsc(signalCandidates)[0];
-          }
+          if (signalCandidates.length > 0) return sortAsc(signalCandidates)[0];
         }
 
-        // 3. ROTHAND / VEILIG AFGOOIEN: gooi laagste rommel weg zonder een gedekte R of D bloot te geven
+        // 3. Veilig rommel afgooien zonder gedekte R of D kapot te maken
         const safeJunk = [];
         for (const s of SUITS) {
           if (s === trump) continue;
@@ -1664,24 +1717,55 @@
           if (sc.length === 0) continue;
           const hasK = sc.some(c => c.val === 13);
           const hasQ = sc.some(c => c.val === 12);
-          // Vermijd een 2-kaart met R of 3-kaart met D kapot te maken als er andere opties zijn
           if ((hasK && sc.length === 2) || (hasQ && sc.length === 3)) continue;
           if (sc[0].val <= 11) safeJunk.push(sc[0]);
         }
-        if (safeJunk.length > 0) {
-          return sortAsc(safeJunk)[0];
-        }
+        if (safeJunk.length > 0) return sortAsc(safeJunk)[0];
 
         return sortAsc(pool)[0];
       }
 
-      // Subtiele valse kaart (~22% kans) bij een gegarandeerd verloren slag
+      // Subtiele valse kaart (~20% kans) op gegarandeerd verloren slag
       function maybeFalseCard(ascLegal) {
-        if (ascLegal.length >= 2 && Math.random() < 0.22) {
+        if (ascLegal.length >= 2 && Math.random() < 0.20) {
           const middle = ascLegal.find(c => c.val >= 9 && c.val <= 11 && c !== ascLegal[0]);
           if (middle) return middle;
         }
         return ascLegal[0];
+      }
+
+      // NIEUWE ONTBLOKKEER- / OVERNEEM-REGEL IN 3E HAND
+      // Als overnemen van partner GEEN kaartwaarde/slag kost (aaneengesloten topreeks erboven)
+      // én AI baat heeft bij het overnemen van het initiatief (troef jagen, vrije kleur aflopen, of boss/signaal spelen)
+      function findFreeOvertakeCard(seat, hand, legal, partnerCard, trump) {
+        const suit = partnerCard.suit;
+        const higherCards = legal.filter(c => c.suit === suit && c.val > partnerCard.val).sort((a, b) => a.val - b.val);
+        // Vereist een echte topreeks erboven (minstens 2 hogere kaarten, bv. A-K op D, of A-K-J op D)
+        if (higherCards.length < 2) return null;
+
+        const lowestHigher = higherCards[0];
+        // Controleer dat er geen onbekende kaart tussen partnerCard en lowestHigher zit (kost 0 slagwaarde)
+        if (!isContiguousWithNoUnknownGap(suit, partnerCard.val, lowestHigher.val, hand)) {
+          return null;
+        }
+
+        // Controleer of AI echt baat heeft bij het overnemen van het initiatief:
+        const weBid = state.highestBidder !== -1 && teamOf(state.highestBidder) === teamOf(seat);
+        const opps = opponentsOf(seat);
+        const bothOppsVoidTrump = trump && state.voidSuits[opps[0]][trump] && state.voidSuits[opps[1]][trump];
+        const myTrumps = hand.filter(c => c.suit === trump);
+        const playedTrumps = trump ? state.playedCards.filter(c => c.suit === trump).length : 0;
+        const trumpsOutside = trump ? (13 - playedTrumps - myTrumps.length) : 0;
+
+        const wantsToHuntTrump = trump && weBid && myTrumps.length > 0 && !bothOppsVoidTrump && trumpsOutside > 0;
+        const canRunSuitWinners = higherCards.length >= 2 && (legal.length >= 3 || higherCards.some(c => c.val === 14));
+        const hasSideBossOrSignal = hand.some(c => c.suit !== suit && c.suit !== trump && isBossCard(c)) ||
+          (state.partnerSignals[partnerOf(seat)] && hand.some(c => c.suit === state.partnerSignals[partnerOf(seat)]));
+
+        if (wantsToHuntTrump || canRunSuitWinners || hasSideBossOrSignal) {
+          return lowestHigher; // Speel de laagste kaart van de aaneengesloten topreeks (bv. R op D bij 1-R-V)
+        }
+        return null;
       }
 
       function chooseAiCard(seat) {
@@ -1699,87 +1783,97 @@
 
         // --- POSITIE 1: UITKOMEN ---
         if (trick.length === 0) {
+          const myTrumps = sortDesc(legal.filter(c => c.suit === trump));
+          const nonTrumps = legal.filter(c => c.suit !== trump);
+          const isEarlyGame = hand.length >= 10; // Eerste ~3 slagen
+          const isLateGame = hand.length <= 5;   // Laatste 5 slagen
+
           // Slag 1 als hoogste bieder: kom uit in bestSuit (bepaalt troef)
           if (state.trickNumber === 0 && !state.allPassed && state.highestBidder === seat) {
             const bestSuit = p.aiPlan ? p.aiPlan.bestSuit : evaluateHandForBid(hand).bestSuit;
             const suitCards = sortDesc(legal.filter(c => c.suit === bestSuit));
             if (suitCards.length > 0) {
+              const hasA = suitCards.some(c => c.val === 14);
+              const hasK = suitCards.some(c => c.val === 13);
+              const hasSideWinners = legal.some(c => c.suit !== bestSuit && c.val === 14);
+              // Beginspel aftasten: losse Aas (1 zonder R) met 4+ troeven en geen urgente nevenwinnaars
+              if (hasA && !hasK && suitCards.length >= 4 && !hasSideWinners) {
+                return suitCards[suitCards.length - 1];
+              }
               return suitCards[0].val >= 13 ? suitCards[0] : suitCards[suitCards.length - 1];
             }
           }
 
           const weBid = state.highestBidder !== -1 && teamOf(state.highestBidder) === teamOf(seat);
-          const myTrumps = sortDesc(legal.filter(c => c.suit === trump));
-          const nonTrumps = legal.filter(c => c.suit !== trump);
           const opps = opponentsOf(seat);
           const bothOppsVoidTrump = trump && state.voidSuits[opps[0]][trump] && state.voidSuits[opps[1]][trump];
+          const highestRemTrumpVal = trump ? getHighestRemainingVal(trump) : 0;
+          const iHoldBossTrump = myTrumps.some(c => c.val === highestRemTrumpVal);
 
-          // ACTIEF TROEF JAGEN & SLIM STOPPEN (voor biedende ploeg)
+          // Eindspel: heb je zelf de baas-troef -> ALTIJD baas-troef incasseren
+          if (trump && isLateGame && myTrumps.length > 0 && iHoldBossTrump) {
+            const playedTrumps = state.playedCards.filter(c => c.suit === trump).length;
+            const remainingOutside = 13 - playedTrumps - myTrumps.length;
+            if (remainingOutside > 0 || nonTrumps.length === 0) {
+              return myTrumps[0];
+            }
+          }
+
+          // Actief troef jagen & slim stoppen (voor biedende ploeg)
           if (trump && weBid && myTrumps.length > 0 && !bothOppsVoidTrump) {
             const playedTrumps = state.playedCards.filter(c => c.suit === trump).length;
             const remainingOutside = 13 - playedTrumps - myTrumps.length;
-            const highestRemVal = getHighestRemainingVal(trump);
-            const iHoldBossTrump = myTrumps.some(c => c.val === highestRemVal);
-
-            // STOP als er 0 troeven buiten zitten, OF nog maar 1 troef buiten en dat is de baas (niet bij ons)
             const shouldStopHunting = (remainingOutside <= 0) || (remainingOutside === 1 && !iHoldBossTrump);
 
             if (!shouldStopHunting) {
-              const hasSideWinnersToProtect = nonTrumps.some(c => c.val >= 13);
+              const hasSideWinnersToProtect = nonTrumps.some(c => c.val >= 13 || isBossCard(c));
               if (iHoldBossTrump) {
-                // Speel de baas-troef om aan slag te blijven en door te jagen
+                const hasA = myTrumps.some(c => c.val === 14);
+                const hasK = myTrumps.some(c => c.val === 13);
+                if (isEarlyGame && hasA && !hasK && myTrumps.length >= 4 && !hasSideWinnersToProtect) {
+                  return myTrumps[myTrumps.length - 1];
+                }
                 return myTrumps[0];
               }
               if (remainingOutside >= 2 && (hasSideWinnersToProtect || myTrumps.length >= 2)) {
-                // Lok de baas-troef eruit met een lagere troef (spaar eigen 2e hoge troef)
                 return myTrumps[myTrumps.length - 1];
               }
             }
           }
 
-          // VERDEDIGER: BAAS-TROEF SLAAN VÓÓR NEVENKAARTEN SPELEN
-          // Voorkom dat de verdediger koppig op zijn troevenaas blijft zitten terwijl de bieder slagen koopt
+          // Verdediger: baas-troef slaan vóór nevenkaarten spelen
           if (trump && !weBid && state.highestBidder !== -1 && myTrumps.length > 0 && !bothOppsVoidTrump) {
             const playedTrumps = state.playedCards.filter(c => c.suit === trump).length;
             const remainingOutside = 13 - playedTrumps - myTrumps.length;
-            const highestRemVal = getHighestRemainingVal(trump);
-            const iHoldBossTrump = myTrumps.some(c => c.val === highestRemVal);
-
             if (iHoldBossTrump && remainingOutside > 0) {
               const hasVulnerableSideWinners = nonTrumps.some(c => c.val >= 13 || isBossCard(c));
               const bidderVoidInOurSideSuit = nonTrumps.some(c =>
                 opps.some(o => state.voidSuits[o][c.suit] && !state.voidSuits[o][trump])
               );
-              const isLateGame = hand.length <= 5;
-
               if (hasVulnerableSideWinners || bidderVoidInOurSideSuit || isLateGame) {
                 return myTrumps[0];
               }
             }
           }
 
-          // VERMIJD NEVENKLEUREN WAARIN DE BIEDER AL LEEG IS (zolang die nog troef kan hebben)
+          // Vermijd nevenkleuren waarin een tegenstander (met mogelijke troef) al leeg is
           let leadPool = nonTrumps;
           if (trump && !bothOppsVoidTrump && nonTrumps.length > 0) {
             const safeNonTrumps = nonTrumps.filter(c =>
               !opps.some(o => state.voidSuits[o][c.suit] && !state.voidSuits[o][trump])
             );
-            if (safeNonTrumps.length > 0) {
-              leadPool = safeNonTrumps;
-            }
+            if (safeNonTrumps.length > 0) leadPool = safeNonTrumps;
           }
 
           // Vrije Azen (1) of boss-kaarten in nevenkleuren incasseren
           const sideBosses = sortDesc(leadPool.filter(c => isBossCard(c)));
           if (sideBosses.length > 0) return sideBosses[0];
 
-          // Luister naar het signaal van partner (zachte voorkeur bij nevenkleur)
+          // Luister naar het signaal van partner (zachte voorkeur)
           const pSignal = state.partnerSignals[partnerOf(seat)];
           if (pSignal && pSignal !== trump) {
             const sigCards = sortAsc(leadPool.filter(c => c.suit === pSignal));
-            if (sigCards.length > 0) {
-              return sigCards[0];
-            }
+            if (sigCards.length > 0) return sigCards[0];
           }
 
           // Speel veilige nevenkleur
@@ -1787,6 +1881,11 @@
             const kings = sortDesc(leadPool.filter(c => c.val === 13));
             if (kings.length > 0) return kings[0];
             return sortAsc(leadPool)[0];
+          }
+
+          // Gedwongen troef uitkomen: heb je de baas-troef -> altijd eerst
+          if (trump && myTrumps.length > 0 && iHoldBossTrump) {
+            return myTrumps[0];
           }
 
           return sortAsc(legal)[0];
@@ -1800,7 +1899,7 @@
         // --- NIET KUNNEN BEKENNEN ---
         if (!canFollow) {
           if (partnerWinning) {
-            return chooseAiDiscard(seat, legal, trump, true);
+            return chooseAiDiscard(seat, legal, trump);
           }
           if (trump) {
             const winningTrumps = sortAsc(legal.filter(c =>
@@ -1808,7 +1907,7 @@
             ));
             if (winningTrumps.length > 0) return winningTrumps[0];
           }
-          return chooseAiDiscard(seat, legal, trump, false);
+          return chooseAiDiscard(seat, legal, trump);
         }
 
         // --- WEL KUNNEN BEKENNEN ---
@@ -1825,17 +1924,19 @@
           return ascLegal[0];
         }
 
-        // POSITIE 3: DERDE HAND HOOG (partner kwam uit)
+        // POSITIE 3: DERDE HAND HOOG + PARTNER NIET ONNODIG OVERSTEKEN + ONTBLOKKEER-REGEL
         if (trick.length === 2) {
           if (trumpPlayedInTrick) {
             return maybeFalseCard(ascLegal);
           }
-          if (partnerWinning && (currentBest.card.val === 14 || isBossCard(currentBest.card))) {
+          if (partnerWinning && (currentBest.card.val === 14 || isCardSafeAgainstOpponents(currentBest.card, hand))) {
+            // Check of gratis ontblokkeren / initiatief overnemen zinvol is (bv. partner speelt D, AI heeft 1-R-V)
+            const freeOvertake = findFreeOvertakeCard(seat, hand, legal, currentBest.card, trump);
+            if (freeOvertake) return freeOvertake;
             return ascLegal[0];
           }
           const beatingCards = sortDesc(legal.filter(c => cardBeats(c, currentBest.card, leadSuit, trump)));
           if (beatingCards.length > 0) {
-            // Speel hoogste, of laagste van aaneengesloten topreeks (bv. R-D -> D)
             let chosen = beatingCards[0];
             for (let i = 1; i < beatingCards.length; i++) {
               if (beatingCards[i].val === chosen.val - 1) chosen = beatingCards[i];
@@ -1858,7 +1959,153 @@
       }
 
       // ============================================================
-      // 8. SPELFLOW
+      // 8. PLOEGTEKKING MET VERGRENDELDE RANGEN & GEVER-REGEL
+      // ============================================================
+      function getUnresolvedDrawGroupIndices(groups) {
+        const unresolved = [];
+        let startRank = 0;
+        for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+          const g = groups[gIdx];
+          if (g.length > 1) {
+            // Rang 0 (Gever) moet altijd uniek zijn; grens tussen rang 1 (#2) en rang 2 (#3) moet scherp zijn.
+            // Enkel een groep van 2 spelers op startRank === 2 (beide rang #3/#4, zelfde ploeg, geen gever) hoeft niet opnieuw!
+            const needsSplit = (startRank === 0) || (startRank === 1);
+            if (needsSplit) unresolved.push(gIdx);
+          }
+          startRank += g.length;
+        }
+        return unresolved;
+      }
+
+      function computeDrawBadges(groups, hasDrawnOnce) {
+        const badges = ['', '', '', ''];
+        const statuses = ['waiting', 'waiting', 'waiting', 'waiting'];
+        if (!hasDrawnOnce) return { badges, statuses };
+
+        const unresolvedSet = new Set(getUnresolvedDrawGroupIndices(groups));
+        let startRank = 0;
+        for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+          const g = groups[gIdx];
+          const isUnresolved = unresolvedSet.has(gIdx);
+          for (const pIdx of g) {
+            if (isUnresolved) {
+              badges[pIdx] = '↻ Gelijkspel (opnieuw)';
+              statuses[pIdx] = 'redraw';
+            } else if (startRank === 0 && g.length === 1) {
+              badges[pIdx] = '★ Hoogste (Gever)';
+              statuses[pIdx] = 'dealer';
+            } else if (startRank === 1 && g.length === 1) {
+              badges[pIdx] = 'Vast (Ploeg 1)';
+              statuses[pIdx] = 'locked';
+            } else {
+              badges[pIdx] = (startRank === 3) ? 'Vast (Laagste)' : 'Vast (Ploeg 2)';
+              statuses[pIdx] = 'locked';
+            }
+          }
+          startRank += g.length;
+        }
+        return { badges, statuses };
+      }
+
+      function startTeamDraw() {
+        state.phase = 'team_draw';
+        state.drawState = {
+          groups: [[0, 1, 2, 3]],
+          cards: [null, null, null, null],
+          hasDrawnOnce: false,
+          resolved: false,
+          message: 'Iedereen trekt blind een kaart. De hoogste kaart wordt de eerste Gever en speelt samen met de 2e hoogste.'
+        };
+        addGameLog('Nieuwe partij gestart — ploegtrekking.');
+        syncAndRender();
+      }
+
+      function executeTeamDraw() {
+        if (!state.drawState) return;
+        const ds = state.drawState;
+
+        if (ds.resolved) {
+          const flat = ds.groups.flat();
+          const dealerOrigIdx = flat[0]; // Rang #1 = ALTIJD eerste Gever
+          const team1 = [flat[0], flat[1]];
+          const team2 = [flat[2], flat[3]];
+
+          const myTeam = team1.includes(0) ? team1 : team2;
+          const oppTeam = team1.includes(0) ? team2 : team1;
+          const myPartnerIdx = myTeam.find(i => i !== 0);
+
+          const oldP = state.players.slice();
+          const orderedOrigIndices = [0, oppTeam[0], myPartnerIdx, oppTeam[1]];
+          const ordered = orderedOrigIndices.map((origIdx, newSeat) => ({
+            ...oldP[origIdx],
+            seat: newSeat
+          }));
+
+          state.players = ordered;
+          // Zet state.dealer EXACT op de nieuwe stoelindex van rang #1!
+          state.dealer = orderedOrigIndices.indexOf(dealerOrigIdx);
+
+          addGameLog(`Ploegen: ${ordered[0].name} & ${ordered[2].name} (Welle) tegen ${ordered[1].name} & ${ordered[3].name} (Zelle).`);
+          addGameLog(`${ordered[state.dealer].name} trok de hoogste kaart en is de eerste Gever.`);
+          startCutDeck();
+          return;
+        }
+
+        const unresolvedGroupIndices = ds.hasDrawnOnce
+          ? getUnresolvedDrawGroupIndices(ds.groups)
+          : [0];
+
+        const deck = shuffle(createDeck());
+        let deckPos = 0;
+        const newGroups = [];
+
+        for (let gIdx = 0; gIdx < ds.groups.length; gIdx++) {
+          const g = ds.groups[gIdx];
+          if (!unresolvedGroupIndices.includes(gIdx)) {
+            // Vergrendelde groep: blijft 100% ongewijzigd op exact dezelfde rang!
+            newGroups.push(g.slice());
+          } else {
+            // Enkel de spelers in deze gelijke groep trekken opnieuw
+            g.forEach(pIdx => {
+              ds.cards[pIdx] = deck[deckPos++];
+            });
+            const sorted = g.slice().sort((a, b) => ds.cards[b].val - ds.cards[a].val);
+            let i = 0;
+            while (i < sorted.length) {
+              const sub = [sorted[i]];
+              const v = ds.cards[sorted[i]].val;
+              while (i + 1 < sorted.length && ds.cards[sorted[i + 1]].val === v) {
+                i++;
+                sub.push(sorted[i]);
+              }
+              newGroups.push(sub);
+              i++;
+            }
+          }
+        }
+
+        ds.groups = newGroups;
+        ds.hasDrawnOnce = true;
+
+        const stillUnresolved = getUnresolvedDrawGroupIndices(ds.groups);
+        if (stillUnresolved.length === 0) {
+          ds.resolved = true;
+          const flat = ds.groups.flat();
+          const pNames = state.players.map(p => p.name);
+          ds.message = `Gever: ${pNames[flat[0]]} (hoogste kaart). Ploegen: ${pNames[flat[0]]} & ${pNames[flat[1]]} tegen ${pNames[flat[2]]} & ${pNames[flat[3]]}.`;
+        } else {
+          const redrawNames = stillUnresolved
+            .flatMap(gIdx => ds.groups[gIdx])
+            .map(pIdx => state.players[pIdx].name)
+            .join(' & ');
+          ds.message = `Ex aequo! Vergrendelde rangen blijven vaststaan. Enkel ${redrawNames} trekken opnieuw.`;
+        }
+
+        syncAndRender();
+      }
+
+      // ============================================================
+      // 9. OVERIGE SPELFLOW
       // ============================================================
       function clearAiTimer() {
         if (client.aiTimer) {
@@ -1905,66 +2152,12 @@
         startTeamDraw();
       }
 
-      function startTeamDraw() {
-        state.phase = 'team_draw';
-        state.drawState = {
-          activeIndices: [0, 1, 2, 3],
-          cards: [null, null, null, null],
-          resolved: false,
-          message: 'Iedereen trekt blind een kaart. De 2 hoogsten spelen samen (Welle).'
-        };
-        addGameLog('Nieuwe partij gestart — ploegtrekking.');
-        syncAndRender();
-      }
-
-      function executeTeamDraw() {
-        if (!state.drawState) return;
-        if (state.drawState.resolved) {
-          const { wellePair, zellePair } = state.drawState;
-          const myTeam = wellePair.includes(0) ? wellePair : zellePair;
-          const oppTeam = wellePair.includes(0) ? zellePair : wellePair;
-          const myPartnerIdx = myTeam.find(i => i !== 0);
-
-          const oldP = state.players.slice();
-          const ordered = [
-            { ...oldP[0], seat: 0 },
-            { ...oldP[oppTeam[0]], seat: 1 },
-            { ...oldP[myPartnerIdx], seat: 2 },
-            { ...oldP[oppTeam[1]], seat: 3 }
-          ];
-          state.players = ordered;
-          state.dealer = Math.floor(Math.random() * 4);
-          addGameLog(`Ploegen: ${ordered[0].name} & ${ordered[2].name} (Welle) tegen ${ordered[1].name} & ${ordered[3].name} (Zelle).`);
-          startCutDeck();
-          return;
-        }
-
-        const deck = shuffle(createDeck());
-        const ds = state.drawState;
-        ds.activeIndices.forEach((idx, i) => {
-          ds.cards[idx] = deck[i];
-        });
-
-        const ranked = [0, 1, 2, 3].sort((a, b) => ds.cards[b].val - ds.cards[a].val);
-        if (ds.cards[ranked[1]].val === ds.cards[ranked[2]].val) {
-          const tieVal = ds.cards[ranked[1]].val;
-          ds.activeIndices = [0, 1, 2, 3].filter(i => ds.cards[i].val === tieVal);
-          ds.message = `Ex aequo op ${ds.cards[ranked[1]].label}! Enkel de spelers met gelijke kaart trekken opnieuw.`;
-        } else {
-          ds.resolved = true;
-          ds.wellePair = [ranked[0], ranked[1]];
-          ds.zellePair = [ranked[2], ranked[3]];
-          const pNames = state.players.map(p => p.name);
-          ds.message = `Hoogste 2: ${pNames[ranked[0]]} & ${pNames[ranked[1]]}. Laagste 2: ${pNames[ranked[2]]} & ${pNames[ranked[3]]}.`;
-        }
-        syncAndRender();
-      }
-
       function startCutDeck() {
         state.phase = 'cut_deck';
         state.trump = null;
         state.leadSuit = null;
         state.trick = [];
+        state.lastTrick = null;
         state.tricksWon = { welle: 0, zelle: 0 };
         state.trickNumber = 0;
         state.playedCards = [];
@@ -2097,7 +2290,6 @@
             addGameLog(`Troef is ${SUIT_NAMES[card.suit]} (${SUIT_SYMBOLS[card.suit]}).`);
           }
         } else {
-          // Registreer verzaking (harde zekerheid) en eerste afgooi-signaal
           if (card.suit !== state.leadSuit) {
             state.voidSuits[seat][state.leadSuit] = true;
             if (card.suit !== state.trump && state.partnerSignals[seat] === null) {
@@ -2126,6 +2318,12 @@
         const winTeam = teamOf(winSeat);
         state.tricksWon[winTeam]++;
         state.trickNumber++;
+
+        state.lastTrick = {
+          trickNumber: state.trickNumber,
+          cards: state.trick.slice(),
+          winnerSeat: winSeat
+        };
 
         addGameLog(`Slag ${state.trickNumber}: ${state.players[winSeat].name} wint met ${winnerObj.card.label}${SUIT_SYMBOLS[winnerObj.card.suit]}.`);
 
@@ -2209,7 +2407,7 @@
       }
 
       // ============================================================
-      // 9. AI-SCHEDULER
+      // 10. AI-SCHEDULER
       // ============================================================
       function maybeRunAi() {
         if (!client.isHost) return;
@@ -2242,7 +2440,7 @@
       }
 
       // ============================================================
-      // 10. RENDERING
+      // 11. RENDERING
       // ============================================================
       function buildCardElement(card, clickable, isLegal) {
         const el = document.createElement('div');
@@ -2276,6 +2474,23 @@
         return el;
       }
 
+      function renderPrevTrickModal() {
+        const desc = document.getElementById('prevTrickDesc');
+        const grid = document.getElementById('prevTrickGrid');
+        if (!state.lastTrick || !grid) return;
+        const winName = state.players[state.lastTrick.winnerSeat]?.name || '';
+        desc.textContent = `Slag ${state.lastTrick.trickNumber} — gewonnen door ${winName}`;
+        grid.innerHTML = '';
+        state.lastTrick.cards.forEach(item => {
+          const box = document.createElement('div');
+          box.className = 'draw-player-box' + (item.seat === state.lastTrick.winnerSeat ? ' winner-box' : '');
+          const pName = state.players[item.seat]?.name || '';
+          box.innerHTML = `<div style="font-size:12px;font-weight:700;">${escapeHtml(pName)}${item.seat === state.lastTrick.winnerSeat ? ' ★' : ''}</div>`;
+          box.appendChild(buildCardElement(item.card, false, true));
+          grid.appendChild(box);
+        });
+      }
+
       function renderAll() {
         const mySeat = client.mySeat;
         const relSeat = (visualSlot) => (mySeat + visualSlot) % 4;
@@ -2287,6 +2502,9 @@
           : (state.highestBid ? (state.highestBid === 13 ? 'BOOM' : state.highestBid) : '—');
         document.getElementById('hudTrump').textContent = state.trump ? SUIT_SYMBOLS[state.trump] : '—';
         document.getElementById('hudTricks').textContent = `${state.tricksWon.welle} - ${state.tricksWon.zelle}`;
+
+        const btnPrev = document.getElementById('btnPrevTrick');
+        if (btnPrev) btnPrev.disabled = !state.lastTrick;
 
         // Dynamische Welle / Zelle labels per stoel (Seat 0 & 2 = Welle, Seat 1 & 3 = Zelle)
         for (let v = 0; v < 4; v++) {
@@ -2353,28 +2571,42 @@
 
         renderActionPanel();
 
+        // Ploegtrekking Overlay
         const drawOv = document.getElementById('drawOverlay');
         if (state.phase === 'team_draw' && state.drawState) {
           drawOv.style.display = 'flex';
           document.getElementById('drawDesc').textContent = state.drawState.message;
           const grid = document.getElementById('drawGrid');
           grid.innerHTML = '';
+          const { badges, statuses } = computeDrawBadges(state.drawState.groups, state.drawState.hasDrawnOnce);
+
           state.players.forEach((p, idx) => {
             const box = document.createElement('div');
-            box.className = 'draw-player-box';
-            box.innerHTML = `<div style="font-size:12px;font-weight:700;">${escapeHtml(p.name)}</div>`;
+            let extraClass = '';
+            if (statuses[idx] === 'dealer') extraClass = ' winner-box';
+            else if (statuses[idx] === 'redraw') extraClass = ' redraw-box';
+            box.className = 'draw-player-box' + extraClass;
+
+            const badgeHtml = badges[idx]
+              ? `<span class="draw-status-pill ${statuses[idx]}">${escapeHtml(badges[idx])}</span>`
+              : '';
+            box.innerHTML = `<div style="font-size:12px;font-weight:700;">${escapeHtml(p.name)}</div>${badgeHtml}`;
             const c = state.drawState.cards[idx];
             if (c) box.appendChild(buildCardElement(c, false, true));
             else box.innerHTML += `<div style="height:60px;display:flex;align-items:center;color:var(--text-muted);font-size:12px;">Wacht...</div>`;
             grid.appendChild(box);
           });
+
           const btnDraw = document.getElementById('btnDrawAction');
-          btnDraw.textContent = state.drawState.resolved ? 'Start partij' : 'Kaarten trekken';
+          if (state.drawState.resolved) btnDraw.textContent = 'Start partij';
+          else if (state.drawState.hasDrawnOnce) btnDraw.textContent = '↻ Gelijkspel opnieuw trekken';
+          else btnDraw.textContent = 'Kaarten trekken';
           btnDraw.style.display = client.isHost ? 'inline-flex' : 'none';
         } else {
           drawOv.style.display = 'none';
         }
 
+        // Einde Ronde / Spel Overlay
         const roOv = document.getElementById('roundOverOverlay');
         if (state.phase === 'round_over' || state.phase === 'game_over') {
           roOv.style.display = 'flex';
@@ -2472,7 +2704,7 @@
       }
 
       // ============================================================
-      // 11. ONLINE MULTIPLAYER (DYNAMISCHE FIREBASE v10 IMPORT)
+      // 12. ONLINE MULTIPLAYER (DYNAMISCHE FIREBASE v10 IMPORT)
       // ============================================================
       async function ensureFirebase() {
         if (client.fb) return client.fb;
@@ -2662,7 +2894,7 @@
       }
 
       // ============================================================
-      // 12. EVENT LISTENERS & INITIALISATIE
+      // 13. EVENT LISTENERS & INITIALISATIE
       // ============================================================
       function bindUI() {
         const savedName = safeGetLS('pressen_player_name', 'Speler');
@@ -2714,6 +2946,15 @@
 
         document.getElementById('btnTopFullscreen').onclick = toggleAppFullscreen;
         document.getElementById('btnLobbyFullscreen').onclick = toggleAppFullscreen;
+
+        document.getElementById('btnPrevTrick').onclick = () => {
+          if (!state.lastTrick) return;
+          renderPrevTrickModal();
+          document.getElementById('prevTrickOverlay').style.display = 'flex';
+        };
+        document.getElementById('btnClosePrevTrick').onclick = () => {
+          document.getElementById('prevTrickOverlay').style.display = 'none';
+        };
 
         document.getElementById('btnOpenLog').onclick = () => {
           renderLogModal();
